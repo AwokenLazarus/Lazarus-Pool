@@ -33,7 +33,7 @@
     {"@type":"Question","name":"Can I mine Bitcoin XBT (BTCB2) with a Siacoin ASIC?","acceptedAnswer":{"@type":"Answer","text":"Yes. Bitcoin XBT / BTCB2 uses BLAKE2b, the same algorithm Siacoin ASICs were built for. Goldshell SC-series, iBeLink BM-S3 / BM-S3+, Antminer A3 and other BLAKE2b-Sia boxes work on stock firmware. SHA-256 miners (S19, S21, Whatsminer) cannot mine it."}},
     {"@type":"Question","name":"How do I connect a miner to Lazarus Pool?","acceptedAnswer":{"@type":"Answer","text":"You mine with your own DATUM gateway pointed at datum.lazarus-xbt.xyz:28915. Point your miners at that gateway. Username is your payout address (bc1…). stratum+tcp://stratum.lazarus-xbt.xyz:23334 is the donation, validation and fallback endpoint, not a way in to mining. Algorithm is BLAKE2b, not SHA-256d."}},
     {"@type":"Question","name":"What are Lazarus Pool fees?","acceptedAnswer":{"@type":"Answer","text":"0% if you run your own DATUM gateway. The public stratum is a donation, validation and fallback endpoint at 100%, with a 24 h / 96 h grace at 25%, then 100%; the pool keeps the whole fee."}},
-    {"@type":"Question","name":"Is XBT the same as BTC on the SHA-256 chain?","acceptedAnswer":{"@type":"Answer","text":"No. XBT is Bitcoin, secured by BLAKE2b proof of work since block 961,640, with the same supply, rules and history. The SHA-256 chain that the large miners kept after the split is a fork, and its coins (BTC) are separate from XBT. XBT trades as BTCB2 on Neoxa and NonKYC."}},
+    {"@type":"Question","name":"Is XBT the same as BTC on the SHA-256 chain?","acceptedAnswer":{"@type":"Answer","text":"No. XBT is Bitcoin, secured by BLAKE2b proof of work since block 961,640, with the same supply, rules and history. The SHA-256 chain that the large miners kept after the split is a fork, and its coins (BTC) are separate from XBT. XBT trades as BTCB2 on NonKYC."}},
     {"@type":"Question","name":"What is BIP-110, and is it the same as the BLAKE2b change?","acceptedAnswer":{"@type":"Answer","text":"They are two separate events. BIP-110 is a proposal to restrict non-financial data in transactions; it needed 55% of hashrate, peaked near 2.6%, and its nodes began rejecting blocks that did not signal at height 961,632 on 8 August 2026 — that split the chain, and the large SHA-256 miners that would not signal kept their own chain, the SHA-256 fork. The proof-of-work change came later: on 30 August 2026 Bitcoin moved from SHA-256d to BLAKE2b with a Sia-style header, with block 961,639 the last SHA-256d block and 961,640 the first BLAKE2b one. People use BIP-110 as the name for the chain, but BLAKE2b is what decides your hardware."}},
     {"@type":"Question","name":"Is mining Bitcoin XBT profitable?","acceptedAnswer":{"@type":"Answer","text":"Difficulty on this BLAKE2b chain is still low against the full block subsidy, so a Siacoin ASIC that no longer pays for itself on Sia can earn again here. Lazarus Pool publishes live XBT per TH/s per day, and the hardware page estimates XBT and dollars per day for each machine at current difficulty and price. DATUM miners pay 0%."}},
     {"@type":"Question","name":"Can I use a Ratum gateway (ratum-gateway) with Lazarus Pool?","acceptedAnswer":{"@type":"Answer","text":"Yes. ratum-gateway, iohzrd's Rust DATUM gateway, reads the same datum_gateway_config.json as the C gateway and connects to Lazarus with no patch: 0% fee, like any own gateway. Point its datum section at datum.lazarus-xbt.xyz:28915 with the pool pubkey, set mining.pool_address to your own address, and run Bitcoin Knots 29.4.2. Lazarus tests each Ratum release against its Prime; the guide at pool.lazarus-xbt.xyz/ratum has the install, a full config and the results."}},
@@ -57,7 +57,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&display=swap"></noscript>
-<link rel="stylesheet" href="/static/pool.css?v=ft12">
+<link rel="stylesheet" href="/static/pool.css?v=ft13">
 <link rel="stylesheet" href="/static/app.css?v=fork1">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/favicon-48.png" sizes="48x48" type="image/png">
@@ -87,7 +87,7 @@
       <a href="#solo" id="nav-solo" hidden data-i18n="nav.solo">Solo</a>
       <span class="nav-out">
         <a href="https://mempool.lazarus-xbt.xyz" target="_blank" rel="noreferrer" data-i18n-title="nav.explorerTitle" title="Lazarus Mempool — block explorer for this chain"><span data-i18n="nav.explorer">Explorer</span><span class="ext" aria-hidden="true"></span></a>
-        <a href="https://neoxa.exchange/register?ref=NEXB9423E49" target="_blank" rel="sponsored nofollow noreferrer" data-i18n-title="nav.exchangeTitle" title="Sign up on Neoxa Exchange to trade Bitcoin (BTCB2)"><span data-i18n="nav.exchange">Exchange</span><span class="ext" aria-hidden="true"></span></a>
+        <a href="https://nonkyc.io/market/BTCB2_USDT" target="_blank" rel="nofollow noreferrer" data-i18n-title="nav.exchangeTitle" title="Trade Bitcoin (BTCB2) on NonKYC"><span data-i18n="nav.exchange">Exchange</span><span class="ext" aria-hidden="true"></span></a>
         <a href="https://mcp.lazarus-xbt.xyz" target="_blank" rel="noreferrer" data-i18n-title="nav.mcpTitle" title="Connect Claude, ChatGPT or any AI assistant to the pool (MCP server)"><span data-i18n="nav.mcp">AI assistant</span><span class="ext" aria-hidden="true"></span></a>
         <a href="https://github.com/AwokenLazarus/Lazarus-Pool" target="_blank" rel="noreferrer"><span data-i18n="nav.github">GitHub</span><span class="ext" aria-hidden="true"></span></a>
       </span>
@@ -160,7 +160,7 @@
 
       <div class="hero-stats" aria-live="polite" data-i18n-aria="hero.liveAria" aria-label="Live pool summary">
         <span class="chip" data-live id="live-chip"><span data-i18n="hero.hr">Pool hashrate</span> <b id="live-hr">—</b></span>
-        <a class="chip" data-live id="live-price-chip" href="https://neoxa.exchange/trade/BTCB2_USDC" target="_blank" rel="noreferrer" data-i18n-title="hero.priceTitle" title="Bitcoin (BTCB2) · volume-weighted Neoxa BTCB2/USDC and NonKYC BTCB2/USDT"><span data-i18n="hero.price">Bitcoin price</span> <b id="live-price">—</b></a>
+        <a class="chip" data-live id="live-price-chip" href="https://nonkyc.io/market/BTCB2_USDT" target="_blank" rel="noreferrer" data-i18n-title="hero.priceTitle" title="Bitcoin (BTCB2) · volume-weighted NonKYC BTCB2/USDT and BTCB2/BTC"><span data-i18n="hero.price">Bitcoin price</span> <b id="live-price">—</b></a>
         <span class="chip" data-i18n-title="hero.thsTitle" title="Estimate: 1 TH/s versus the current network, base subsidy only (no tx fees), through your own DATUM gateway at 0% fee. Luck and fees in the next block can move this."><span data-i18n="hero.ths">1 TH/s yields</span> <b id="live-ths">—</b></span>
       </div>
 
@@ -562,7 +562,7 @@
       <ul class="hw-grid" id="rentals-grid"></ul>
       <p class="note" id="rentals-empty" hidden data-i18n="rentals.empty">No BLAKE2b rigs listed right now.</p>
       <p class="note" id="rentals-owners" data-i18n="rentals.owners">List your BLAKE2b miner on RouteHash to earn between your own mining.</p>
-      <p class="note faint" id="rentals-disclaimer" data-i18n="rentals.disclaimer">Lazarus Pool is not responsible for RouteHash customer support or quality of service. Rentals are paid to RouteHash in BTC or XBT; XBT amounts use the NeoxEX best bid. Estimates exclude luck, transaction fees and electricity.</p>
+      <p class="note faint" id="rentals-disclaimer" data-i18n="rentals.disclaimer">Lazarus Pool is not responsible for RouteHash customer support or quality of service. Rentals are paid to RouteHash in BTC or XBT; XBT amounts are estimates at the NonKYC BTCB2/BTC best bid. Estimates exclude luck, transaction fees and electricity.</p>
     </div>
   </section>
 
@@ -876,7 +876,7 @@
       <p class="category" data-i18n="footer.project">Project</p>
       <a href="https://lazarus-xbt.xyz" target="_blank" rel="noreferrer" data-i18n="footer.hub">Lazarus hub · about this chain</a>
       <a href="https://discord.gg/fD33dJXnzz" target="_blank" rel="noreferrer" data-i18n="footer.discord">Discord</a>
-      <a href="https://neoxa.exchange/register?ref=NEXB9423E49" target="_blank" rel="sponsored nofollow noreferrer" data-i18n-title="nav.exchangeTitle" title="Sign up on Neoxa Exchange to trade Bitcoin (BTCB2)" data-i18n="footer.exchange">Exchange</a>
+      <a href="https://nonkyc.io/market/BTCB2_USDT" target="_blank" rel="nofollow noreferrer" data-i18n-title="nav.exchangeTitle" title="Trade Bitcoin (BTCB2) on NonKYC" data-i18n="footer.exchange">Exchange</a>
       <a href="https://github.com/AwokenLazarus/Lazarus-Pool" target="_blank" rel="noreferrer" data-i18n="footer.source">Source on GitHub</a>
       <a href="https://github.com/AwokenLazarus/Lazarus-Pool/blob/main/README.md" target="_blank" rel="noreferrer" data-i18n="footer.docs">Documentation</a>
       <a href="/api" data-i18n="footer.apiDocs">API reference</a>
@@ -894,12 +894,12 @@
 </nav>
 
 <script src="/static/i18n.js?v=seo2"></script>
-<script src="/static/i18n/en.js?v=ft12"></script>
-<script src="/static/i18n/zh-CN.js?v=ft12"></script>
+<script src="/static/i18n/en.js?v=ft13"></script>
+<script src="/static/i18n/zh-CN.js?v=ft13"></script>
 <script>LZ_I18N.boot();</script>
-<script src="/static/shared.js?v=ft12"></script>
+<script src="/static/shared.js?v=ft13"></script>
 <script src="/static/app.js?v=fork2"></script>
-<script src="/static/pool.js?v=ft12"></script>
+<script src="/static/pool.js?v=ft13"></script>
 <script src="/static/chart.js?v=app4"></script>
 </body>
 </html>

@@ -230,7 +230,7 @@
     return html;
   };
 
-  // Bitcoin (BTCB2) USD from /api/price (Neoxa + NonKYC last prices, weighted by 24h volume).
+  // Bitcoin (BTCB2) USD from /api/price (NonKYC BTCB2/USDT and BTCB2/BTC last prices, weighted by 24h volume).
   let priceUsd = null;
   const moneyOnly = (usd) => {
     const u = Number(usd);

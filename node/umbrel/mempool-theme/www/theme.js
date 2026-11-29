@@ -221,7 +221,7 @@
   var POOL = 'https://pool.lazarus-xbt.xyz';
   var REPO = 'https://github.com/AwokenLazarus/Bitcoin';
   var DISCORD = 'https://discord.gg/fD33dJXnzz';
-  var NEOXA = 'https://neoxa.exchange/register?ref=NEXB9423E49';
+  var EXCHANGE = 'https://nonkyc.io/market/BTCB2_USDT';
   var MCP = 'https://mcp.lazarus-xbt.xyz';
   var POOL_SLUG = 'lazarus';
   var ELECTRUM = 'electrum.lazarus-xbt.xyz:50002';
@@ -229,7 +229,7 @@
   var MEMPOOL_UPSTREAM = 'https://github.com/mempool/mempool';
   var FORK_HEIGHT = 961640;
 
-  /* BLAKE2b BTC price (BTCB2): volume-weighted Neoxa + NonKYC, from the pool API.
+  /* BLAKE2b BTC price (BTCB2): volume-weighted NonKYC BTCB2/USDT and BTCB2/BTC, from the pool API.
    * Stock mempool still pulls SHA CoinGecko over REST and the websocket. Rewrite both
    * so every sats→fiat figure on this explorer is this chain, not the other one. */
   var blakeConv = null;
@@ -595,11 +595,11 @@
     var a = el('a', {
       id: 'lz-btc-price',
       class: 'nav-link lz-btc-price',
-      href: 'https://neoxa.exchange/trade/BTCB2_USDC',
+      href: 'https://nonkyc.io/market/BTCB2_USDT',
       target: '_blank',
       rel: 'noopener',
-      'aria-label': 'BTCB2 price, opens Neoxa in a new tab',
-      title: 'BLAKE2b BTC (BTCB2) · volume-weighted Neoxa BTCB2/USDC and NonKYC BTCB2/USDT'
+      'aria-label': 'BTCB2 price, opens NonKYC in a new tab',
+      title: 'BLAKE2b BTC (BTCB2) · volume-weighted NonKYC BTCB2/USDT and BTCB2/BTC'
     }, blakeConv ? fmtUsd(blakeConv.USD) : '…');
     li.appendChild(a);
     ul.insertBefore(li, ul.firstChild);
@@ -764,7 +764,7 @@
       ul.appendChild(li);
     }
     navOut(ul, 'lz-discord-item', DISCORD, 'Discord', 'Lazarus Discord');
-    navOut(ul, 'lz-neoxa-item', NEOXA, 'Exchange', 'Sign up on Neoxa Exchange to trade BLAKE2b BTC (BTCB2)');
+    navOut(ul, 'lz-neoxa-item', EXCHANGE, 'Exchange', 'Trade BLAKE2b BTC (BTCB2) on NonKYC');
     navOut(ul, 'lz-mcp-item', MCP, 'AI assistant', 'Connect Claude, ChatGPT or any AI assistant to this chain and the pool (MCP server)');
   }
 
@@ -780,7 +780,7 @@
       [POOL + '/#connect', 'Connect a miner or DATUM gateway'],
       [MCP, 'Ask your AI assistant (MCP server)'],
       [DISCORD, 'Discord'],
-      [NEOXA, 'Exchange'],
+      [EXCHANGE, 'Exchange'],
       [REPO, 'Lazarus source'],
       [RETROPEX, 'Retropex/mempool'],
       [MEMPOOL_UPSTREAM, 'Mempool Open Source Project'],

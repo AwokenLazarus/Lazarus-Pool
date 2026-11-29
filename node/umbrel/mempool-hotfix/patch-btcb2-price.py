@@ -4,7 +4,7 @@
 The Umbrel mempool API is /home/umbrel/mempool-hotfix (not the Docker api
 container). Stock feeds are Coinbase/Kraken/… SHA Bitcoin. This patch makes
 getLatestPrices() — REST /api/v1/prices and the websocket `conversions`
-field — return the pool's BTCB2 volume-weighted price (Neoxa + NonKYC).
+field — return the pool's BTCB2 volume-weighted price (NonKYC BTCB2/USDT and BTCB2/BTC).
 
 Idempotent. Usage: patch-btcb2-price.py /home/umbrel/mempool-hotfix/backend/package/tasks/price-updater.js
 """
