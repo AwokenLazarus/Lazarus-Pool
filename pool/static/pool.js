@@ -419,10 +419,24 @@
     if (total <= 0 || !live.length) return;
     let a = -Math.PI / 2;
     const gap = live.length > 1 ? Math.min(0.045, (Math.PI * 2 * 0.08) / live.length) : 0;
-    for (const sl of slices) {
+    // A slice that asks for it (`minSweep`, the path chart) is drawn at least that wide, so a
+    // path with a sliver of the hashrate is still on the ring; the widest slice gives up the
+    // difference. The figures beside the ring are the exact ones.
+    const angles = slices.map((sl) => (Math.max(0, Number(sl.value) || 0) / total) * Math.PI * 2);
+    let lent = 0;
+    slices.forEach((sl, i) => {
+      const least = sl.minSweep ? sl.minSweep + gap : 0;
+      if (angles[i] > 0 && angles[i] < least) {
+        lent += least - angles[i];
+        angles[i] = least;
+      }
+    });
+    if (lent > 0) angles[angles.indexOf(Math.max(...angles))] -= lent;
+    for (let i = 0; i < slices.length; i++) {
+      const sl = slices[i];
       const v = Math.max(0, Number(sl.value) || 0);
       if (v <= 0) continue;
-      const sweep = (v / total) * Math.PI * 2 - gap;
+      const sweep = angles[i] - gap;
       if (sweep <= 0) continue;
       const next = a + sweep;
       ctx.beginPath();
@@ -443,6 +457,25 @@
     return x.toFixed(1) + "%";
   }
 
+  // The path chart's own figures: two decimals, and the slices add up to exactly 100. Each
+  // slice but the largest is rounded to a hundredth; the largest takes what is left, so
+  // 14.83 PH/s beside 34.2 TH/s reads 99.77% and 0.23%, never 100% and 0.2%.
+  function pathShares(values) {
+    const v = values.map((x) => Math.max(0, Number(x) || 0));
+    const total = v.reduce((a, x) => a + x, 0);
+    if (!(total > 1e-12)) return v.map(() => 0);
+    const cents = v.map((x) => Math.round((x / total) * 10000));
+    const big = v.indexOf(Math.max(...v));
+    cents[big] = 10000 - cents.reduce((a, c, i) => (i === big ? a : a + c), 0);
+    return cents.map((c) => c / 100);
+  }
+  // `live` is the slice's hashrate: a path that is hashing never reads 0%.
+  function pathPct2(share, live) {
+    if (share >= 100) return "100%";
+    if (share <= 0) return Number(live) > 0 ? "<0.01%" : "0%";
+    return share.toFixed(2) + "%";
+  }
+
   function fillPathHr(p, so) {
     const box = $("path-hr");
     const canvas = $("path-pie");
@@ -461,17 +494,13 @@
     const steel = cssColor("--muted", "#9a8f7e");
     const copper = cssColor("--solo", "#c47a4a");
     const slices = [
-      { key: "datum", value: Math.max(0, d), color: brass },
-      { key: "stratum", value: Math.max(0, s), color: steel },
+      { key: "datum", value: Math.max(0, d), color: brass, minSweep: 0.05 },
+      { key: "stratum", value: Math.max(0, s), color: steel, minSweep: 0.05 },
     ];
-    if (soloOn) slices.push({ key: "solo", value: o, color: copper });
+    if (soloOn) slices.push({ key: "solo", value: o, color: copper, minSweep: 0.05 });
     drawPathPie(canvas, slices);
-    const den = Math.max(0, d) + Math.max(0, s) + (soloOn ? o : 0);
-    const pctOf = (x) => (den > 1e-12 ? (100.0 * x) / den : 0);
-    const dp = pctOf(Math.max(0, d));
-    const sp = pctOf(Math.max(0, s));
-    const op = soloOn ? pctOf(o) : 0;
-    if ($("path-pie-pct")) $("path-pie-pct").textContent = pathPct(dp);
+    const [dp, sp, op = 0] = pathShares(soloOn ? [d, s, o] : [d, s]);
+    if ($("path-pie-pct")) $("path-pie-pct").textContent = pathPct2(dp, d);
     const note = $("path-hr-note");
     if (note) note.textContent = soloOn ? t("status.pathNoteSolo") : t("status.pathNote");
     const legend = $("path-hr-legend");
@@ -482,11 +511,11 @@
       ];
       if (soloOn) rows.push(["solo", t("status.pathSolo"), op, o, nSolo, copper]);
       legend.innerHTML = rows.map(([, label, pctv, hr, n, color]) =>
-        `<li><span class="path-hr-swatch" style="background:${color}"></span><span>${label}<small>${t("status.pathMiners", { n: Number(n) || 0 })}</small></span><b>${t("status.pathSlice", { pct: pathPct(pctv), hr: fmtHr(hr) })}</b></li>`
+        `<li><span class="path-hr-swatch" style="background:${color}"></span><span>${label}<small>${t("status.pathMiners", { n: Number(n) || 0 })}</small></span><b>${t("status.pathSlice", { pct: pathPct2(pctv, hr), hr: fmtHr(hr) })}</b></li>`
       ).join("");
     }
-    let aria = t("status.pathChartAria") + ". " + t("status.pathDatum") + " " + pathPct(dp) + ", " + t("status.pathStratum") + " " + pathPct(sp);
-    if (soloOn) aria += ", " + t("status.pathSolo") + " " + pathPct(op);
+    let aria = t("status.pathChartAria") + ". " + t("status.pathDatum") + " " + pathPct2(dp, d) + ", " + t("status.pathStratum") + " " + pathPct2(sp, s);
+    if (soloOn) aria += ", " + t("status.pathSolo") + " " + pathPct2(op, o);
     canvas.setAttribute("aria-label", aria);
     fillGwHr(p);
   }
