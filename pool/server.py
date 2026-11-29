@@ -2229,10 +2229,13 @@ def cached(key, ttl, fn):
             lock.release()
 
 
-# BLAKE2b BTC (ticker BTCB2) USD: volume-weighted average of the two live listings.
-# Each venue is weighted by its 24h quote volume (USDC/USDT treated as $1).
-_NEOXA_BTCB2 = "https://neoxa.exchange/api/exchange/ticker/BTCB2_USDC"
-_NONKYC_BTCB2 = "https://api.nonkyc.io/api/v2/ticker/BTCB2_USDT"
+# Bitcoin (ticker BTCB2) USD: volume-weighted average of NonKYC's two books, BTCB2/USDT and
+# BTCB2/BTC. Each is weighted by its 24h volume in USD (USDT treated as $1); the BTC book's last
+# price is turned into USD with the BTC/USD quote the rentals page already keeps.
+_NONKYC_USDT = "https://api.nonkyc.io/api/v2/ticker/BTCB2_USDT"
+_NONKYC_BTC = "https://api.nonkyc.io/api/v2/ticker/BTCB2_BTC"
+_NONKYC_USDT_URL = "https://nonkyc.io/market/BTCB2_USDT"
+_NONKYC_BTC_URL = "https://nonkyc.io/market/BTCB2_BTC"
 _price_lock = threading.Lock()
 _price_cache = {"doc": None, "ts": 0.0, "refreshing": False}
 
@@ -2257,21 +2260,25 @@ def _http_json(url, timeout=8):
         return None
 
 
-def _neoxa_btcb2_quote():
-    d = _http_json(_NEOXA_BTCB2)
+def _nonkyc_ticker(url):
+    """(last, 24h volume in USD) of one NonKYC book; the last price is in the book's own quote coin."""
+    d = _http_json(url)
     if not isinstance(d, dict):
         return None, None
-    t = d.get("ticker") or {}
-    return _pos_float(t.get("lastPrice")), _pos_float(t.get("quoteVolume24h"))
+    return _pos_float(d.get("last_price")), _pos_float(d.get("usd_volume_est"))
 
 
-def _nonkyc_btcb2_quote():
-    d = _http_json(_NONKYC_BTCB2)
-    if not isinstance(d, dict):
-        return None, None
-    last = _pos_float(d.get("last_price"))
-    vol = _pos_float(d.get("usd_volume_est")) or _pos_float(d.get("target_volume"))
-    return last, vol
+def _btc_usd():
+    def get_text(url):
+        raw = curl(url, timeout=8, headers=("Accept: application/json",))
+        if not raw:
+            raise RuntimeError("empty response")
+        return raw
+
+    try:
+        return _pos_float(rentals.btc_usd_catalog(get_text)[0])
+    except Exception:
+        return None
 
 
 def volume_weighted_usd(quotes):
@@ -2308,29 +2315,46 @@ def _fiat_from_sha_basket(usd):
 
 
 def _price_quotes():
-    box = {"neoxa": (None, None), "nonkyc": (None, None)}
+    """((USDT last, volume), (BTC last, volume), BTC/USD). A book that did not answer is (None, None)."""
+    box = {"usdt": (None, None), "btc": (None, None), "btc_usd": None}
 
-    def n():
-        box["neoxa"] = _neoxa_btcb2_quote()
+    def run(key, fn, *args):
+        box[key] = fn(*args)
 
-    def k():
-        box["nonkyc"] = _nonkyc_btcb2_quote()
+    threads = [
+        threading.Thread(target=run, args=("usdt", _nonkyc_ticker, _NONKYC_USDT), daemon=True),
+        threading.Thread(target=run, args=("btc", _nonkyc_ticker, _NONKYC_BTC), daemon=True),
+        threading.Thread(target=run, args=("btc_usd", _btc_usd), daemon=True),
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    return box["usdt"], box["btc"], box["btc_usd"]
 
-    t1 = threading.Thread(target=n, daemon=True)
-    t2 = threading.Thread(target=k, daemon=True)
-    t1.start()
-    t2.start()
-    t1.join(10)
-    t2.join(10)
-    return box["neoxa"], box["nonkyc"]
+
+def _price_sources(usdt_last=None, usdt_vol=None, btc_last=None, btc_vol=None, btc_usd=None, btc_last_usd=None):
+    return {
+        "nonkyc": {"pair": "BTCB2_USDT", "last": usdt_last, "volume": usdt_vol, "url": _NONKYC_USDT_URL},
+        "nonkyc_btc": {
+            "pair": "BTCB2_BTC",
+            "last": btc_last,
+            "last_usd": btc_last_usd,
+            "btc_usd": btc_usd,
+            "volume": btc_vol,
+            "url": _NONKYC_BTC_URL,
+        },
+    }
 
 
 def _price_compute():
     """BTCB2 USD plus mempool-shaped fiat keys. Last good print is kept if both books fail."""
     now = time.time()
-    (neoxa_last, neoxa_vol), (nonkyc_last, nonkyc_vol) = _price_quotes()
-    usd, method = volume_weighted_usd(((neoxa_last, neoxa_vol), (nonkyc_last, nonkyc_vol)))
-    n_quotes = sum(1 for v in (neoxa_last, nonkyc_last) if v is not None)
+    (usdt_last, usdt_vol), (btc_last, btc_vol), btc_usd = _price_quotes()
+    # Without a BTC/USD quote the BTC book has no USD price and is left out.
+    btc_last_usd = round(btc_last * btc_usd, 2) if btc_last and btc_usd else None
+    usd, method = volume_weighted_usd(((usdt_last, usdt_vol), (btc_last_usd, btc_vol)))
+    n_quotes = sum(1 for v in (usdt_last, btc_last_usd) if v is not None)
     if usd is not None:
         doc = {
             "USD": round(usd, 2),
@@ -2338,20 +2362,7 @@ def _price_compute():
             "stale": False,
             "pair": "BTCB2",
             "method": method,
-            "sources": {
-                "neoxa": {
-                    "pair": "BTCB2_USDC",
-                    "last": neoxa_last,
-                    "volume": neoxa_vol,
-                    "url": "https://neoxa.exchange/trade/BTCB2_USDC",
-                },
-                "nonkyc": {
-                    "pair": "BTCB2_USDT",
-                    "last": nonkyc_last,
-                    "volume": nonkyc_vol,
-                    "url": "https://nonkyc.io/market/BTCB2_USDT",
-                },
-            },
+            "sources": _price_sources(usdt_last, usdt_vol, btc_last, btc_vol, btc_usd, btc_last_usd),
             "average_of": n_quotes,
         }
         doc.update(_fiat_from_sha_basket(usd))
@@ -2371,10 +2382,7 @@ def _price_compute():
         "stale": True,
         "pair": "BTCB2",
         "method": "none",
-        "sources": {
-            "neoxa": {"pair": "BTCB2_USDC", "last": None, "volume": None, "url": "https://neoxa.exchange/trade/BTCB2_USDC"},
-            "nonkyc": {"pair": "BTCB2_USDT", "last": None, "volume": None, "url": "https://nonkyc.io/market/BTCB2_USDT"},
-        },
+        "sources": _price_sources(),
         "average_of": 0,
     }
 
@@ -4452,7 +4460,7 @@ def _alert_page(kind, addr=None):
 }})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
-<link rel="stylesheet" href="/static/pool.css?v=ft12">
+<link rel="stylesheet" href="/static/pool.css?v=ft13">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <style>
   .zh {{ display: none; }} .lang-zh .zh {{ display: inline; }} .lang-zh .en {{ display: none; }}
@@ -6795,11 +6803,11 @@ _SEO_INTRO = {
     },
     "/rentals": {
         "en": ("Rent BLAKE2b hashrate, pointed at your own node", [
-            "RouteHash lists BLAKE2b ASICs by the hour, paid in BTC or XBT (XBT at the NeoxEX best bid; with no trade when the owner takes XBT). A rental is aimed at your own node: in RouteHash, add your own DATUM gateway’s stratum listener — the port on your machine, publicly reachable — as the destination. Your gateway connects to Lazarus over DATUM. This page does not name a pool endpoint as a place to send rented hashrate.",
+            "RouteHash lists BLAKE2b ASICs by the hour, paid in BTC or XBT (XBT amounts here use the NonKYC BTCB2/BTC best bid). A rental is aimed at your own node: in RouteHash, add your own DATUM gateway’s stratum listener — the port on your machine, publicly reachable — as the destination. Your gateway connects to Lazarus over DATUM. This page does not name a pool endpoint as a place to send rented hashrate.",
             "Each rig shows the advertised and live hashrate, the price per TH per day, the minimum booking with the platform fee included, and what that hashrate would earn in XBT on Lazarus through your own DATUM gateway at current difficulty. Luck, transaction fees and electricity are not in the estimate. Lazarus Pool is not responsible for RouteHash. <a href=\"/hardware\">Machines for sale are listed here.</a>",
         ]),
         "zh": ("租 BLAKE2b 算力，指向你自己的节点", [
-            "RouteHash 按小时挂出 BLAKE2b 矿机，租金以 BTC 或 XBT 支付（XBT 按 NeoxEX 最优买价；矿机主人收 XBT 时不经交易）。租来的算力指向你自己的节点：在 RouteHash 里，把你自己的 DATUM 网关的 stratum 监听端口（在你的机器上、公网能够连到的那个端口）设为目的地。你的网关通过 DATUM 连到 Lazarus。本页不会把任何矿池端点写成租来算力的去处。",
+            "RouteHash 按小时挂出 BLAKE2b 矿机，租金以 BTC 或 XBT 支付（本页的 XBT 金额按 NonKYC BTCB2/BTC 最优买价估算）。租来的算力指向你自己的节点：在 RouteHash 里，把你自己的 DATUM 网关的 stratum 监听端口（在你的机器上、公网能够连到的那个端口）设为目的地。你的网关通过 DATUM 连到 Lazarus。本页不会把任何矿池端点写成租来算力的去处。",
             "每台矿机列出标称算力与实时算力、每 TH 每天的价格、含平台费的最短租期，以及这份算力按当前难度、走你自己的 DATUM 网关、在 Lazarus 上预计每天能挖到的 XBT。运气、交易费和电费都不在估算里。Lazarus Pool 不对 RouteHash 负责。<a href=\"/hardware\">在售的机器在这里。</a>",
         ]),
     },
@@ -7114,7 +7122,7 @@ to the block subsidy.
 
 ## Renting hashrate
 
-BLAKE2b ASICs listed on RouteHash (https://app.routehash.com/) can be rented by the hour and are paid to RouteHash in BTC or XBT. XBT is booked at the NeoxEX BTCB2/BTC best bid: with no trade when the rig's owner takes XBT, otherwise RouteHash sells it for BTC on NeoxEX (exchange fee on top). /api/rentals gives each rig's cost per day and minimum booking in BTC, XBT and USD. The only destination this page names is the renter's own DATUM gateway: the listener on the renter's machine, publicly reachable, with that gateway connected to Lazarus over DATUM. Lazarus Pool does not run the rental and is not paid for it. Estimates are XBT per day at current difficulty through that gateway, excluding luck and electricity. See {site}/rentals.
+BLAKE2b ASICs listed on RouteHash (https://app.routehash.com/) can be rented by the hour and are paid to RouteHash in BTC or XBT. XBT amounts are estimates at the NonKYC BTCB2/BTC best bid. /api/rentals gives each rig's cost per day and minimum booking in BTC, XBT and USD. The only destination this page names is the renter's own DATUM gateway: the listener on the renter's machine, publicly reachable, with that gateway connected to Lazarus over DATUM. Lazarus Pool does not run the rental and is not paid for it. Estimates are XBT per day at current difficulty through that gateway, excluding luck and electricity. See {site}/rentals.
 
 ## Payouts and decentralization
 
@@ -7125,7 +7133,7 @@ forward and added to the miner's next output that clears it, or paid in the bloc
 gateway finds it (from 1,000 sats). Miners running their
 own DATUM gateway build their own block templates against their own Bitcoin Knots node, so template
 construction is decentralized rather than delegated to the pool. Coins trade as BTCB2
-on Neoxa and NonKYC.
+on NonKYC.
 
 ## The 15% stratum cap
 
@@ -7465,7 +7473,7 @@ _ORG_ID = "https://lazarus-xbt.xyz/#org"
 # live data and a tool, so they stay plain WebPages.
 _SEO_ARTICLE = {
     "/hardware": ("Article", "2026-09-13", "2026-10-29"),
-    "/rentals": ("Article", "2026-10-08", "2026-10-29"),
+    "/rentals": ("Article", "2026-10-08", "2026-11-29"),
     "/pools": ("Article", "2026-09-13", "2026-11-23"),
     "/self-cap": ("Article", "2026-09-13", "2026-10-29"),
     "/non-custodial": ("Article", "2026-09-13", "2026-11-23"),
@@ -7481,7 +7489,7 @@ _SEO_ARTICLE = {
 # cloudflare/pool-site/tests/lastmod.py fails the build when a page's text changed and its date did
 # not, so a stale date cannot ship unnoticed.
 _SEO_MODIFIED = {
-    "/": "2026-11-25",
+    "/": "2026-11-29",
     "/calculator": "2026-10-29",
     "/blocks": "2026-10-29",
 }

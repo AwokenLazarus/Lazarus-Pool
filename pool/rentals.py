@@ -3,7 +3,7 @@
 The marketplace list is one JSON document (a handful of rigs, not a stream), so it
 is held as a list. Fee maths is computed here from sats, hashrate, fee and hours.
 USD of a BTC amount uses a cached BTC/USD quote. XBT of a BTC amount uses the
-NeoxEX BTCB2_BTC best bid, the rate RouteHash books XBT payments at. XBT yield uses
+NonKYC BTCB2/BTC best bid, as an estimate of what RouteHash asks in XBT. XBT yield uses
 the caller's per-TH/day figure, the same one ``/api/hardware`` publishes.
 """
 
@@ -31,15 +31,15 @@ BTC_USD_SOURCES = (
     ("coinbase", "https://api.coinbase.com/v2/prices/BTC-USD/spot"),
 )
 
-# RouteHash takes XBT from renters at the NeoxEX best bid. A rig whose owner takes
-# XBT is paid with no trade; otherwise RouteHash sells the XBT for BTC on NeoxEX.
-XBT_BTC_SOURCE = "NeoxEX"
-XBT_BTC_URL = "https://neoxa.exchange/api/exchange/ticker/BTCB2_BTC"
+# RouteHash prices rentals in BTC and also takes XBT. The XBT amounts shown are that BTC
+# price at the NonKYC BTCB2/BTC best bid: an estimate, RouteHash's own rate may differ.
+XBT_BTC_SOURCE = "NonKYC"
+XBT_BTC_URL = "https://api.nonkyc.io/api/v2/ticker/BTCB2_BTC"
 
 NOTE = (
     "Estimates use current network difficulty and the 3.125 XBT base subsidy, "
     "through your own DATUM gateway on Lazarus (bonus included). Rental prices "
-    "are RouteHash's, paid in BTC or XBT; XBT amounts use the NeoxEX best bid. Luck, transaction fees and electricity are not included."
+    "are RouteHash's, paid in BTC or XBT; XBT amounts are estimates at the NonKYC BTCB2/BTC best bid. Luck, transaction fees and electricity are not included."
 )
 
 # Hits inside rental copy only. `stratum.` is a hostname (`stratum.example`), not the
@@ -204,14 +204,13 @@ def _parse_btc_usd(source: str, body: str) -> float | None:
 
 def _parse_xbt_btc(body: str) -> float | None:
     data = json.loads(body)
-    ticker = data.get("ticker") if isinstance(data, dict) else None
-    return _pos_float(ticker.get("bestBid")) if isinstance(ticker, dict) else None
+    return _pos_float(data.get("bid")) if isinstance(data, dict) else None
 
 
 def quote_xbt_btc(get_text) -> tuple[float, str]:
     bid = _parse_xbt_btc(get_text(XBT_BTC_URL))
     if not bid:
-        raise RuntimeError("neoxex: no BTCB2_BTC bid")
+        raise RuntimeError("nonkyc: no BTCB2_BTC bid")
     return bid, XBT_BTC_SOURCE
 
 
@@ -520,7 +519,7 @@ def card_html(rig: dict, labels: dict) -> str:
         (labels.get("btcDay", "Cost / day incl. fee"), _btc_text(rig.get("btc_day_with_fee")) + " · " + _usd_text(rig.get("usd_cost_day"))),
         (labels.get("xbtCost", "Cost / day in XBT"), _xbt_text(rig.get("xbt_cost_day"))),
         (labels.get("minCost", "Minimum booking"), " · ".join((_btc_text(rig.get("min_cost_btc")), _xbt_text(rig.get("min_cost_xbt")), _usd_text(rig.get("min_cost_usd"))))),
-        (labels.get("payXbt", "Pay in XBT"), labels.get("payXbtDirect", "Direct, no exchange") if rig.get("takes_xbt") else labels.get("payXbtConvert", "Converted on NeoxEX")),
+        (labels.get("payXbt", "Pay in XBT"), labels.get("payXbtDirect", "Direct, no exchange") if rig.get("takes_xbt") else labels.get("payXbtConvert", "Converted by RouteHash")),
         (labels.get("fee", "Platform fee"), _fee_text(rig.get("platform_fee_bps"))),
         (labels.get("xbtDay", "Est. XBT / day"), _xbt_text(rig.get("xbt_day"))),
         (labels.get("usdDay", "Est. $ / day"), _usd_text(rig.get("usd_day"))),

@@ -41,7 +41,7 @@ LABELS = {
     "minCost": "Minimum booking",
     "payXbt": "Pay in XBT",
     "payXbtDirect": "Direct, no exchange",
-    "payXbtConvert": "Converted on NeoxEX",
+    "payXbtConvert": "Converted by RouteHash",
     "fee": "Platform fee",
     "xbtDay": "Est. XBT / day",
     "usdDay": "Est. $ / day",
@@ -156,8 +156,8 @@ class RentalsMath(unittest.TestCase):
         coinbase = '{"data": {"amount": "82683.285", "base": "BTC", "currency": "USD"}}'
         self.assertEqual(rentals._parse_btc_usd("coinbase", coinbase), 82683.285)
         self.assertIsNone(rentals._parse_btc_usd("mempool.space", '{"USD": 0}'))
-        neoxex = '{"success": true, "pair": "BTCB2_BTC", "ticker": {"lastPrice": 0.0097, "bestBid": 0.00966688, "bestAsk": 0.0097}}'
-        self.assertEqual(rentals._parse_xbt_btc(neoxex), 0.00966688)
+        nonkyc = '{"ticker_id": "BTCB2_BTC", "last_price": "0.0097", "bid": "0.00966688", "ask": "0.0097"}'
+        self.assertEqual(rentals._parse_xbt_btc(nonkyc), 0.00966688)
         self.assertIsNone(rentals._parse_xbt_btc('{"ticker": {"bestBid": 0}}'))
         self.assertIsNone(rentals._parse_xbt_btc('{"success": false}'))
 
@@ -199,7 +199,7 @@ class RentalsMath(unittest.TestCase):
         self.assertIn("Direct, no exchange", one)
         self.assertIn("0.00319183 XBT", one)
         converted = dict(rigs[0].to_json(), takes_xbt=False)
-        self.assertIn("Converted on NeoxEX", rentals.card_html(converted, LABELS))
+        self.assertIn("Converted by RouteHash", rentals.card_html(converted, LABELS))
         zero = rentals.cards_html([], LABELS)
         self.assertIn("data-rig=\"2\"", one)
         self.assertIn("Rent on RouteHash", one)
@@ -252,7 +252,7 @@ class RentalsPage(unittest.TestCase):
             if "mempool.space" in url:
                 return '{"USD": 82707}'
             if url == rentals.XBT_BTC_URL:
-                return '{"success": true, "ticker": {"bestBid": 0.00966688}}'
+                return '{"ticker_id": "BTCB2_BTC", "bid": "0.00966688"}'
             raise RuntimeError(url)
 
         doc = rentals.payload(ths_btc_day="0.01", xbt_usd="2", get_text=get_text)
@@ -260,7 +260,7 @@ class RentalsPage(unittest.TestCase):
         self.assertEqual(doc["source_url"], "https://app.routehash.com/")
         self.assertEqual(doc["btc_usd_source"], "mempool.space")
         self.assertEqual(doc["xbt_btc"], 0.00966688)
-        self.assertEqual(doc["xbt_btc_source"], "NeoxEX")
+        self.assertEqual(doc["xbt_btc_source"], "NonKYC")
         self.assertEqual(doc["error"], "")
         self.assertTrue(doc["fetched_at"])
         page = server.render_pool_index("/rentals")
@@ -280,7 +280,7 @@ class RentalsLive(unittest.TestCase):
         self.assertGreater(doc["btc_usd"], 1000)
         self.assertIn(doc["btc_usd_source"], {"mempool.space", "kraken", "coinbase"})
         self.assertGreater(doc["xbt_btc"], 0)
-        self.assertEqual(doc["xbt_btc_source"], "NeoxEX")
+        self.assertEqual(doc["xbt_btc_source"], "NonKYC")
         for rig in doc["rigs"]:
             self.assertTrue(rig["url"].startswith("https://app.routehash.com/?rent="))
             self.assertNotIn("stratum.", json.dumps(rig))
