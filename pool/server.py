@@ -4460,7 +4460,7 @@ def _alert_page(kind, addr=None):
 }})();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
-<link rel="stylesheet" href="/static/pool.css?v=ft13">
+<link rel="stylesheet" href="/static/pool.css?v=ft14">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <style>
   .zh {{ display: none; }} .lang-zh .zh {{ display: inline; }} .lang-zh .en {{ display: none; }}
@@ -7479,9 +7479,9 @@ _SEO_ARTICLE = {
     "/non-custodial": ("Article", "2026-09-13", "2026-11-23"),
     "/bip110": ("Article", "2026-09-13", "2026-11-12"),
     "/how": ("Article", "2026-09-13", "2026-11-23"),
-    "/connect": ("TechArticle", "2026-09-13", "2026-11-25"),
-    "/ratum": ("TechArticle", "2026-09-28", "2026-11-25"),
-    "/flytheelephant": ("TechArticle", "2026-09-28", "2026-11-25"),
+    "/connect": ("TechArticle", "2026-09-13", "2026-11-30"),
+    "/ratum": ("TechArticle", "2026-09-28", "2026-11-30"),
+    "/flytheelephant": ("TechArticle", "2026-09-28", "2026-11-30"),
     "/api": ("TechArticle", "2026-09-13", "2026-10-30"),
 }
 # The sitemap pages that are not articles, with the date their crawlable copy last changed. Same
@@ -7489,7 +7489,7 @@ _SEO_ARTICLE = {
 # cloudflare/pool-site/tests/lastmod.py fails the build when a page's text changed and its date did
 # not, so a stale date cannot ship unnoticed.
 _SEO_MODIFIED = {
-    "/": "2026-11-29",
+    "/": "2026-11-30",
     "/calculator": "2026-10-29",
     "/blocks": "2026-10-29",
 }
@@ -7513,7 +7513,7 @@ def _keyword_page(raw, meta):
     # scripts, and on /zh/ the summary was English.
     raw = re.sub(r'<noscript id="nojs-summary">.*?</noscript>\n?', "", raw, count=1, flags=re.S)
     if meta["path"] not in _NOTICE_PAGES:
-        raw = re.sub(r'<aside class="(?:softfork urgent|promo)" id="(?:forknotice|lsnotice)".*?</aside>\n', "", raw, count=2, flags=re.S)
+        raw = re.sub(r'<aside class="promo" id="lsnotice".*?</aside>\n', "", raw, count=1, flags=re.S)
     home = "/zh/" if meta["lang"] == "zh-CN" else "/"
 
     def relink(m):
