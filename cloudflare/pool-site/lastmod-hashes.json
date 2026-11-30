@@ -1,7 +1,7 @@
 {
  "/": {
-  "lastmod": "2026-11-29",
-  "sha256": "7532020132f4e7ea0dd030e984bba4e06bc3f36242c3ab33aeb0f37a5e3360ba"
+  "lastmod": "2026-11-30",
+  "sha256": "88a444676974f7e1fd2070997d2cc981be60022869bd9fbd1124e28915112d3a"
  },
  "/api": {
   "lastmod": "2026-10-30",
@@ -20,12 +20,12 @@
   "sha256": "52655ea920d94d50ec3524affd8d4be7dc295802d51b9cc7f094aa8fb548e1a8"
  },
  "/connect": {
-  "lastmod": "2026-11-25",
-  "sha256": "12a9841681b909952a53baa9cfddff1f0fdc233d294fa98eb952bb35c4985437"
+  "lastmod": "2026-11-30",
+  "sha256": "9b7affb95028832f69db1c46cd88d7fabb912a285ce37012bcde82096f85b1a4"
  },
  "/flytheelephant": {
-  "lastmod": "2026-11-25",
-  "sha256": "a5481cbba6f704e34db26fed309cfbfc7dfaaf78f84d9cd85bd26000e004b46d"
+  "lastmod": "2026-11-30",
+  "sha256": "7c2a2c632d936f0a51116d280f9d16a3a44421f874d28d55fb6400d1e021bdd5"
  },
  "/hardware": {
   "lastmod": "2026-10-29",
@@ -44,8 +44,8 @@
   "sha256": "f88f474e4450326ef8b5b77a184ef9a4b3114f9c331f07ea1887039ac39a7ee6"
  },
  "/ratum": {
-  "lastmod": "2026-11-25",
-  "sha256": "cd87e0a0b09ea50fffff7785f2d6ac633bd2d7aba3822c48b693012d84f457ec"
+  "lastmod": "2026-11-30",
+  "sha256": "b51e5b760bb5d55f1b0b4692a2e4c8157262f8d865d438048d2e89f3f915cf67"
  },
  "/rentals": {
   "lastmod": "2026-11-29",
@@ -56,8 +56,8 @@
   "sha256": "0cc6a0d291526c7398ec8c6a2f918c54dd0ee9d61da2ee542efc33a51730293c"
  },
  "/zh/": {
-  "lastmod": "2026-11-29",
-  "sha256": "254018397f23d14dbd9ceb49af6278b90a52f0fe76c69f1dfafc2490bb24f29f"
+  "lastmod": "2026-11-30",
+  "sha256": "32110df89c8ee63c64d14a9d3d08c7c807be498df2153e82207d1d0cfbc70ea0"
  },
  "/zh/api": {
   "lastmod": "2026-10-30",
@@ -76,12 +76,12 @@
   "sha256": "1b6f48065a0c45aaadbb63adafe78612059cdfff39c8e8e7bb068c0b83f30ff7"
  },
  "/zh/connect": {
-  "lastmod": "2026-11-25",
-  "sha256": "e23aae85092ab6a18771af8a0c9dc0bd9f2c706ba7a5f07900a82bc088119c14"
+  "lastmod": "2026-11-30",
+  "sha256": "73d64a997fbf887d895490b0381883be0b10162683db6d0c524e286d53502fb5"
  },
  "/zh/flytheelephant": {
-  "lastmod": "2026-11-25",
-  "sha256": "dfd0c88eaa18fc23a415147c0c3f590938ec32d1429e9094c3a3531b7a7b9737"
+  "lastmod": "2026-11-30",
+  "sha256": "5676c12d07090cf289fac246b1479eac8e0f0a0224729a4dc695b82d603ca2d1"
  },
  "/zh/hardware": {
   "lastmod": "2026-10-29",
@@ -100,8 +100,8 @@
   "sha256": "2754574aef4934f61d82849a61a8f5d8a6c141a160dac947ba70cf029b3efc82"
  },
  "/zh/ratum": {
-  "lastmod": "2026-11-25",
-  "sha256": "675b96f9d0dca8cc93dab6a950c1d29f7d5425cb4b4a40e366ac349eba82639a"
+  "lastmod": "2026-11-30",
+  "sha256": "b41332d2caf41f45a4f088b8a35502990648a2d0b3583905a478b3645afcf3bf"
  },
  "/zh/rentals": {
   "lastmod": "2026-11-29",
